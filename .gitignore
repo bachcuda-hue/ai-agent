@@ -1,0 +1,26 @@
+# Node
+node_modules/
+bun.lock
+
+# gstack 构建产物
+.agents/skills/gstack/browse/dist/
+.agents/skills/gstack/design/dist/
+.agents/skills/gstack/bin/gstack-global-discover
+.agents/skills/gstack/node_modules/
+.agents/skills/gstack/.git/
+
+# Playwright 缓存
+.cache/
+
+# Factory skills（gstack setup 自动生成）
+.factory/
+
+# gstack 运行时
+.gstack/
+
+# CE Gemini 原始输出（通过 symlink 引用）
+.gemini/
+
+# OS
+.DS_Store
+Thumbs.db
