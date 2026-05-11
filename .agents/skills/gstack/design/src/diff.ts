@@ -5,7 +5,7 @@
  */
 
 import fs from "fs";
-import { requireApiKey } from "./auth";
+import { requireApiKey, redact } from "./auth";
 
 export interface DiffResult {
   differences: { area: string; description: string; severity: string }[];
@@ -74,7 +74,7 @@ Focus on layout, typography, colors, spacing, and element presence/absence. Igno
 
     if (!response.ok) {
       const error = await response.text();
-      console.error(`Diff API error (${response.status}): ${error.slice(0, 200)}`);
+      console.error(`Diff API error (${response.status}): ${redact(error, apiKey).slice(0, 200)}`);
       return { differences: [], summary: "Diff unavailable", matchScore: -1 };
     }
 
