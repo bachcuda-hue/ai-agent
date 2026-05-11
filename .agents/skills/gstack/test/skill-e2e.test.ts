@@ -2961,7 +2961,7 @@ describeIfSelected('Test Failure Triage E2E', ['ship-triage'], () => {
     fs.writeFileSync(path.join(triageDir, 'src', 'math.js'), `
 module.exports = {
   add: (a, b) => a + b,
-  divide: (a, b) => a / b,  // BUG: no zero-division check (pre-existing)
+  divide: (a, b) => { if (b === 0) throw new Error("division by zero"); return a / b; },
 };
 `);
 
