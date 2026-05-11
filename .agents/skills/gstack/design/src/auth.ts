@@ -47,6 +47,11 @@ export function saveApiKey(key: string): void {
 /**
  * Get API key or exit with setup instructions.
  */
+export function redact(text: string, key?: string | null): string {
+  if (!key || !text) return text;
+  return text.split(key).join("[REDACTED]");
+}
+
 export function requireApiKey(): string {
   const key = resolveApiKey();
   if (!key) {

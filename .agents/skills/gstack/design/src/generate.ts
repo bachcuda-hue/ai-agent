@@ -4,7 +4,7 @@
 
 import fs from "fs";
 import path from "path";
-import { requireApiKey } from "./auth";
+import { requireApiKey, redact } from "./auth";
 import { parseBrief } from "./brief";
 import { createSession, sessionPath } from "./session";
 import { checkMockup } from "./check";
@@ -60,7 +60,7 @@ async function callImageGeneration(
 
     if (!response.ok) {
       const error = await response.text();
-      throw new Error(`API error (${response.status}): ${error}`);
+      throw new Error(`API error (${response.status}): ${redact(error, apiKey)}`);
     }
 
     const data = await response.json() as any;
