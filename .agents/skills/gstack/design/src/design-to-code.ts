@@ -5,7 +5,7 @@
  */
 
 import fs from "fs";
-import { requireApiKey } from "./auth";
+import { requireApiKey, redact } from "./auth";
 import { readDesignConstraints } from "./memory";
 
 export interface DesignToCodeResult {
@@ -76,7 +76,8 @@ Be specific about every visual detail: exact hex colors, font sizes in px, spaci
 
     if (!response.ok) {
       const error = await response.text();
-      throw new Error(`API error (${response.status}): ${error.slice(0, 200)}`);
+      const safeError = redact(error, apiKey);
+      throw new Error(`API error (${response.status}): ${safeError.slice(0, 200)}`);
     }
 
     const data = await response.json() as any;

@@ -45,6 +45,14 @@ export function saveApiKey(key: string): void {
 }
 
 /**
+ * Redact sensitive keys from log output.
+ */
+export function redact(text: string, key?: string | null): string {
+  if (!key || !text) return text;
+  return text.split(key).join("[REDACTED]");
+}
+
+/**
  * Get API key or exit with setup instructions.
  */
 export function requireApiKey(): string {
