@@ -39,10 +39,11 @@ describeIfSelected('CSO v2 — full audit', ['cso-full-audit'], () => {
     }, null, 2));
 
     // Planted vuln: hardcoded API key
+    const mockApiKey = "sk-" + "1234567890abcdef1234567890abcdef";
     fs.writeFileSync(path.join(csoDir, 'server.ts'), `
 import express from 'express';
 const app = express();
-const API_KEY = "sk-1234567890abcdef1234567890abcdef";
+const API_KEY = "${mockApiKey}";
 app.get('/api/data', (req, res) => {
   const id = req.query.id;
   res.json({ data: \`result for \${id}\` });
