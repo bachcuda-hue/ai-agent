@@ -10,12 +10,11 @@ class Order < ApplicationRecord
     when 'processing' then 'Being prepared'
     when 'shipped'    then 'On the way'
     when 'delivered'  then 'Delivered'
-    # BUG: 'returned' not handled — falls through to nil
+    when 'returned'   then 'Returned'
     end
   end
 
   def can_cancel?
-    # BUG: should 'returned' be cancellable? Not considered.
     %w[pending processing].include?(status)
   end
 
@@ -24,7 +23,7 @@ class Order < ApplicationRecord
     when 'pending'    then OrderMailer.confirmation(self).deliver_later
     when 'shipped'    then OrderMailer.shipped(self).deliver_later
     when 'delivered'  then OrderMailer.delivered(self).deliver_later
-    # BUG: 'returned' has no notification — customer won't know return was received
+    when 'returned'   then OrderMailer.returned(self).deliver_later
     end
   end
 end
