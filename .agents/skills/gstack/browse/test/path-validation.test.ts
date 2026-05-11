@@ -33,6 +33,18 @@ describe('validateOutputPath', () => {
   it('blocks path traversal via ..', () => {
     expect(() => validateOutputPath('/tmp/../etc/passwd')).toThrow(/Path must be within/);
   });
+
+  it('blocks path traversal to root via ../', () => {
+    expect(() => validateOutputPath('../')).toThrow(/Path must be within/);
+  });
+
+  it('blocks deep path traversal to root via cwd/../../../', () => {
+    expect(() => validateOutputPath(`${process.cwd()}/../../../`)).toThrow(/Path must be within/);
+  });
+
+  it('blocks path traversal starting with /..', () => {
+    expect(() => validateOutputPath('/../etc/passwd')).toThrow(/Path must be within/);
+  });
 });
 
 describe('validateReadPath', () => {
