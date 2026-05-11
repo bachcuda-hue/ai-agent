@@ -6,7 +6,7 @@
 
 import fs from "fs";
 import path from "path";
-import { requireApiKey } from "./auth";
+import { requireApiKey, redact } from "./auth";
 import { parseBrief } from "./brief";
 
 export interface VariantsOptions {
@@ -77,7 +77,7 @@ async function generateVariant(
 
       if (!response.ok) {
         const error = await response.text();
-        return { path: outputPath, success: false, error: `API error (${response.status}): ${error.slice(0, 200)}` };
+        return { path: outputPath, success: false, error: `API error (${response.status}): ${redact(error.slice(0, 200), apiKey)}` };
       }
 
       const data = await response.json() as any;

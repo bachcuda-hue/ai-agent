@@ -4,7 +4,7 @@
  */
 
 import fs from "fs";
-import { requireApiKey } from "./auth";
+import { requireApiKey, redact } from "./auth";
 
 export interface CheckResult {
   pass: boolean;
@@ -64,7 +64,7 @@ export async function checkMockup(imagePath: string, brief: string): Promise<Che
     if (!response.ok) {
       const error = await response.text();
       // Non-blocking: if vision check fails, default to PASS with warning
-      console.error(`Vision check API error (${response.status}): ${error}`);
+      console.error(`Vision check API error (${response.status}): ${redact(error, apiKey)}`);
       return { pass: true, issues: "Vision check unavailable — skipped" };
     }
 
