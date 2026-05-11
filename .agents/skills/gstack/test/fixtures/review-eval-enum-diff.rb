@@ -24,7 +24,7 @@ class Order < ApplicationRecord
     when 'pending'    then OrderMailer.confirmation(self).deliver_later
     when 'shipped'    then OrderMailer.shipped(self).deliver_later
     when 'delivered'  then OrderMailer.delivered(self).deliver_later
-    # BUG: 'returned' has no notification — customer won't know return was received
+    when 'returned'   then OrderMailer.returned(self).deliver_later
     end
   end
 end
