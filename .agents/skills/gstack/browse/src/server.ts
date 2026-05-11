@@ -46,6 +46,17 @@ function validateAuth(req: Request): boolean {
   return header === `Bearer ${AUTH_TOKEN}`;
 }
 
+function createErrorResponse(error: string, status: number = 400): Response {
+  return new Response(JSON.stringify({ error }), {
+    status,
+    headers: { 'Content-Type': 'application/json' },
+  });
+}
+
+function createUnauthorizedResponse(): Response {
+  return createErrorResponse('Unauthorized', 401);
+}
+
 // ─── Help text (auto-generated from COMMAND_DESCRIPTIONS) ────────
 function generateHelpText(): string {
   // Group commands by category
@@ -712,10 +723,7 @@ async function handleCommand(body: any): Promise<Response> {
   const { command, args = [], tabId } = body;
 
   if (!command) {
-    return new Response(JSON.stringify({ error: 'Missing "command" field' }), {
-      status: 400,
-      headers: { 'Content-Type': 'application/json' },
-    });
+    return createErrorResponse('Missing "command" field', 400);
   }
 
   // Pin to a specific tab if requested (set by BROWSE_TAB env var in sidebar agents).
@@ -838,10 +846,7 @@ async function handleCommand(body: any): Promise<Response> {
     let errorMsg = wrapError(err);
     const hint = browserManager.getFailureHint();
     if (hint) errorMsg += '\n' + hint;
-    return new Response(JSON.stringify({ error: errorMsg }), {
-      status: 500,
-      headers: { 'Content-Type': 'application/json' },
-    });
+    return createErrorResponse(errorMsg, 500);
   }
 }
 
@@ -976,10 +981,7 @@ async function start() {
       // Refs endpoint — auth required, does NOT reset idle timer
       if (url.pathname === '/refs') {
         if (!validateAuth(req)) {
-          return new Response(JSON.stringify({ error: 'Unauthorized' }), {
-            status: 401,
-            headers: { 'Content-Type': 'application/json' },
-          });
+          return createUnauthorizedResponse();
         }
         const refs = browserManager.getRefMap();
         return new Response(JSON.stringify({
@@ -997,10 +999,7 @@ async function start() {
         // Inline auth: accept Bearer header OR ?token= query param (EventSource can't send headers)
         const streamToken = url.searchParams.get('token');
         if (!validateAuth(req) && streamToken !== AUTH_TOKEN) {
-          return new Response(JSON.stringify({ error: 'Unauthorized' }), {
-            status: 401,
-            headers: { 'Content-Type': 'application/json' },
-          });
+          return createUnauthorizedResponse();
         }
         const afterId = parseInt(url.searchParams.get('after') || '0', 10);
         const encoder = new TextEncoder();
@@ -1056,10 +1055,7 @@ async function start() {
       // Activity history — REST, auth required, does NOT reset idle timer
       if (url.pathname === '/activity/history') {
         if (!validateAuth(req)) {
-          return new Response(JSON.stringify({ error: 'Unauthorized' }), {
-            status: 401,
-            headers: { 'Content-Type': 'application/json' },
-          });
+          return createUnauthorizedResponse();
         }
         const limit = parseInt(url.searchParams.get('limit') || '50', 10);
         const { entries, totalAdded } = getActivityHistory(limit);
@@ -1076,7 +1072,7 @@ async function start() {
       // Browser tab list for sidebar tab bar
       if (url.pathname === '/sidebar-tabs') {
         if (!validateAuth(req)) {
-          return new Response(JSON.stringify({ error: 'Unauthorized' }), { status: 401, headers: { 'Content-Type': 'application/json' } });
+          return createUnauthorizedResponse();
         }
         try {
           // Sync active tab from Chrome extension — detects manual tab switches
@@ -1100,12 +1096,12 @@ async function start() {
       // Switch browser tab from sidebar
       if (url.pathname === '/sidebar-tabs/switch' && req.method === 'POST') {
         if (!validateAuth(req)) {
-          return new Response(JSON.stringify({ error: 'Unauthorized' }), { status: 401, headers: { 'Content-Type': 'application/json' } });
+          return createUnauthorizedResponse();
         }
         const body = await req.json();
         const tabId = parseInt(body.id, 10);
         if (isNaN(tabId)) {
-          return new Response(JSON.stringify({ error: 'Invalid tab id' }), { status: 400, headers: { 'Content-Type': 'application/json' } });
+          return createErrorResponse('Invalid tab id', 400);
         }
         try {
           browserManager.switchTab(tabId);
@@ -1114,14 +1110,14 @@ async function start() {
             headers: { 'Content-Type': 'application/json', 'Access-Control-Allow-Origin': '*' },
           });
         } catch (err: any) {
-          return new Response(JSON.stringify({ error: err.message }), { status: 400, headers: { 'Content-Type': 'application/json' } });
+          return createErrorResponse(err.message, 400);
         }
       }
 
       // Sidebar chat history — read from in-memory buffer
       if (url.pathname === '/sidebar-chat') {
         if (!validateAuth(req)) {
-          return new Response(JSON.stringify({ error: 'Unauthorized' }), { status: 401, headers: { 'Content-Type': 'application/json' } });
+          return createUnauthorizedResponse();
         }
         const afterId = parseInt(url.searchParams.get('after') || '0', 10);
         const tabId = url.searchParams.get('tabId') ? parseInt(url.searchParams.get('tabId')!, 10) : null;
@@ -1140,12 +1136,12 @@ async function start() {
       // Sidebar → server: user message → queue or process immediately
       if (url.pathname === '/sidebar-command' && req.method === 'POST') {
         if (!validateAuth(req)) {
-          return new Response(JSON.stringify({ error: 'Unauthorized' }), { status: 401, headers: { 'Content-Type': 'application/json' } });
+          return createUnauthorizedResponse();
         }
         const body = await req.json();
         const msg = body.message?.trim();
         if (!msg) {
-          return new Response(JSON.stringify({ error: 'Empty message' }), { status: 400, headers: { 'Content-Type': 'application/json' } });
+          return createErrorResponse('Empty message', 400);
         }
         // The Chrome extension sends the active tab's URL — prefer it over
         // Playwright's page.url() which can be stale in headed mode when
@@ -1174,16 +1170,14 @@ async function start() {
             status: 200, headers: { 'Content-Type': 'application/json' },
           });
         } else {
-          return new Response(JSON.stringify({ error: 'Queue full (max 5)' }), {
-            status: 429, headers: { 'Content-Type': 'application/json' },
-          });
+          return createErrorResponse('Queue full (max 5)', 429);
         }
       }
 
       // Clear sidebar chat
       if (url.pathname === '/sidebar-chat/clear' && req.method === 'POST') {
         if (!validateAuth(req)) {
-          return new Response(JSON.stringify({ error: 'Unauthorized' }), { status: 401, headers: { 'Content-Type': 'application/json' } });
+          return createUnauthorizedResponse();
         }
         chatBuffer = [];
         chatNextId = 0;
@@ -1196,7 +1190,7 @@ async function start() {
       // Kill hung agent
       if (url.pathname === '/sidebar-agent/kill' && req.method === 'POST') {
         if (!validateAuth(req)) {
-          return new Response(JSON.stringify({ error: 'Unauthorized' }), { status: 401, headers: { 'Content-Type': 'application/json' } });
+          return createUnauthorizedResponse();
         }
         killAgent();
         addChatEntry({ ts: new Date().toISOString(), role: 'agent', type: 'agent_error', error: 'Killed by user' });
@@ -1211,7 +1205,7 @@ async function start() {
       // Stop agent (user-initiated) — queued messages remain for dismissal
       if (url.pathname === '/sidebar-agent/stop' && req.method === 'POST') {
         if (!validateAuth(req)) {
-          return new Response(JSON.stringify({ error: 'Unauthorized' }), { status: 401, headers: { 'Content-Type': 'application/json' } });
+          return createUnauthorizedResponse();
         }
         killAgent();
         addChatEntry({ ts: new Date().toISOString(), role: 'agent', type: 'agent_error', error: 'Stopped by user' });
@@ -1223,7 +1217,7 @@ async function start() {
       // Dismiss a queued message by index
       if (url.pathname === '/sidebar-queue/dismiss' && req.method === 'POST') {
         if (!validateAuth(req)) {
-          return new Response(JSON.stringify({ error: 'Unauthorized' }), { status: 401, headers: { 'Content-Type': 'application/json' } });
+          return createUnauthorizedResponse();
         }
         const body = await req.json();
         const idx = body.index;
@@ -1238,7 +1232,7 @@ async function start() {
       // Session info
       if (url.pathname === '/sidebar-session') {
         if (!validateAuth(req)) {
-          return new Response(JSON.stringify({ error: 'Unauthorized' }), { status: 401, headers: { 'Content-Type': 'application/json' } });
+          return createUnauthorizedResponse();
         }
         return new Response(JSON.stringify({
           session: sidebarSession,
@@ -1249,7 +1243,7 @@ async function start() {
       // Create new session
       if (url.pathname === '/sidebar-session/new' && req.method === 'POST') {
         if (!validateAuth(req)) {
-          return new Response(JSON.stringify({ error: 'Unauthorized' }), { status: 401, headers: { 'Content-Type': 'application/json' } });
+          return createUnauthorizedResponse();
         }
         killAgent();
         messageQueue = [];
@@ -1264,7 +1258,7 @@ async function start() {
       // List all sessions
       if (url.pathname === '/sidebar-session/list') {
         if (!validateAuth(req)) {
-          return new Response(JSON.stringify({ error: 'Unauthorized' }), { status: 401, headers: { 'Content-Type': 'application/json' } });
+          return createUnauthorizedResponse();
         }
         return new Response(JSON.stringify({ sessions: listSessions(), activeId: sidebarSession?.id }), {
           status: 200, headers: { 'Content-Type': 'application/json' },
@@ -1274,7 +1268,7 @@ async function start() {
       // Agent event relay — sidebar-agent.ts POSTs events here
       if (url.pathname === '/sidebar-agent/event' && req.method === 'POST') {
         if (!validateAuth(req)) {
-          return new Response(JSON.stringify({ error: 'Unauthorized' }), { status: 401, headers: { 'Content-Type': 'application/json' } });
+          return createUnauthorizedResponse();
         }
         const body = await req.json();
         // Events from sidebar-agent include tabId so we route to the right tab
@@ -1316,10 +1310,7 @@ async function start() {
       // ─── Auth-required endpoints ──────────────────────────────────
 
       if (!validateAuth(req)) {
-        return new Response(JSON.stringify({ error: 'Unauthorized' }), {
-          status: 401,
-          headers: { 'Content-Type': 'application/json' },
-        });
+        return createUnauthorizedResponse();
       }
 
       // ─── Inspector endpoints ──────────────────────────────────────
@@ -1329,9 +1320,7 @@ async function start() {
         const body = await req.json();
         const { selector, activeTabUrl } = body;
         if (!selector) {
-          return new Response(JSON.stringify({ error: 'Missing selector' }), {
-            status: 400, headers: { 'Content-Type': 'application/json' },
-          });
+          return createErrorResponse('Missing selector', 400);
         }
         try {
           const page = browserManager.getPage();
@@ -1346,9 +1335,7 @@ async function start() {
             status: 200, headers: { 'Content-Type': 'application/json' },
           });
         } catch (err: any) {
-          return new Response(JSON.stringify({ error: err.message }), {
-            status: 500, headers: { 'Content-Type': 'application/json' },
-          });
+          return createErrorResponse(err.message, 500);
         }
       }
 
@@ -1370,9 +1357,7 @@ async function start() {
         const body = await req.json();
         const { selector, property, value } = body;
         if (!selector || !property || value === undefined) {
-          return new Response(JSON.stringify({ error: 'Missing selector, property, or value' }), {
-            status: 400, headers: { 'Content-Type': 'application/json' },
-          });
+          return createErrorResponse('Missing selector, property, or value', 400);
         }
         try {
           const page = browserManager.getPage();
@@ -1382,9 +1367,7 @@ async function start() {
             status: 200, headers: { 'Content-Type': 'application/json' },
           });
         } catch (err: any) {
-          return new Response(JSON.stringify({ error: err.message }), {
-            status: 500, headers: { 'Content-Type': 'application/json' },
-          });
+          return createErrorResponse(err.message, 500);
         }
       }
 
@@ -1398,9 +1381,7 @@ async function start() {
             status: 200, headers: { 'Content-Type': 'application/json' },
           });
         } catch (err: any) {
-          return new Response(JSON.stringify({ error: err.message }), {
-            status: 500, headers: { 'Content-Type': 'application/json' },
-          });
+          return createErrorResponse(err.message, 500);
         }
       }
 
