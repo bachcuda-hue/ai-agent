@@ -2602,7 +2602,7 @@ describeIfSelected('Test Bootstrap E2E', ['qa-bootstrap'], () => {
     fs.writeFileSync(path.join(bootstrapDir, 'app.js'), `
 export function add(a, b) { return a + b; }
 export function subtract(a, b) { return a - b; }
-export function divide(a, b) { return a / b; } // BUG: no zero check
+export function divide(a, b) { if (b === 0) throw new Error("Division by zero"); return a / b; }
 `);
 
     // Create a simple HTML page with a bug
