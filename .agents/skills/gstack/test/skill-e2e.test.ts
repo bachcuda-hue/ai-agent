@@ -3009,7 +3009,7 @@ if (failures > 0) process.exit(1);
 module.exports = {
   capitalize: (s) => s.charAt(0).toUpperCase() + s.slice(1),
   reverse: (s) => s.split('').reverse().join(''),
-  truncate: (s, len) => s.substring(0, len),  // BUG: no null check (in-branch)
+  truncate: (s, len) => s == null ? '' : s.substring(0, len),  // BUG: no null check (in-branch)
 };
 `);
 
