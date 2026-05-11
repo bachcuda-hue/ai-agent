@@ -7,7 +7,7 @@
 
 import fs from "fs";
 import path from "path";
-import { requireApiKey } from "./auth";
+import { requireApiKey, redact } from "./auth";
 
 export interface EvolveOptions {
   screenshot: string;  // Path to current site screenshot
@@ -71,7 +71,8 @@ export async function evolve(options: EvolveOptions): Promise<void> {
 
     if (!response.ok) {
       const error = await response.text();
-      throw new Error(`API error (${response.status}): ${error.slice(0, 300)}`);
+      const safeError = redact(error, apiKey);
+      throw new Error(`API error (${response.status}): ${safeError.slice(0, 300)}`);
     }
 
     const data = await response.json() as any;
