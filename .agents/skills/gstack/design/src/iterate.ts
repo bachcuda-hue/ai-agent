@@ -8,7 +8,7 @@
 
 import fs from "fs";
 import path from "path";
-import { requireApiKey } from "./auth";
+import { requireApiKey, redact } from "./auth";
 import { readSession, updateSession } from "./session";
 
 export interface IterateOptions {
@@ -102,7 +102,7 @@ async function callWithThreading(
 
     if (!response.ok) {
       const error = await response.text();
-      throw new Error(`API error (${response.status}): ${error.slice(0, 300)}`);
+      throw new Error(`API error (${response.status}): ${redact(error.slice(0, 300), apiKey)}`);
     }
 
     const data = await response.json() as any;
@@ -142,7 +142,7 @@ async function callFresh(
 
     if (!response.ok) {
       const error = await response.text();
-      throw new Error(`API error (${response.status}): ${error.slice(0, 300)}`);
+      throw new Error(`API error (${response.status}): ${redact(error.slice(0, 300), apiKey)}`);
     }
 
     const data = await response.json() as any;
